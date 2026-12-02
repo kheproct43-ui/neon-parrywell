@@ -25,6 +25,15 @@ export function addOverdrive(world, amount) {
   world.overdriveCharge = Math.min(SCORE_CFG.overdriveMax, world.overdriveCharge + amount);
 }
 
+export function getStyleRank(world) {
+  const score = world.chain * 10 + world.perfectParries * 2 + world.grazes;
+  if (world.chain >= 9 || score >= 140) return { grade: 'S+', color: PALETTE.goldBright };
+  if (world.chain >= 6 || score >= 95) return { grade: 'S', color: PALETTE.gold };
+  if (world.chain >= 4 || score >= 55) return { grade: 'A', color: PALETTE.cyan };
+  if (world.chain >= 2 || score >= 20) return { grade: 'B', color: PALETTE.white };
+  return { grade: 'C', color: PALETTE.muted };
+}
+
 export function bumpChain(world, step = 1) {
   world.chain = Math.min(SCORE_CFG.maxChain, world.chain + step);
   if (world.chain > world.maxChain) world.maxChain = world.chain;
@@ -168,7 +177,14 @@ function updateProjectiles(world, dt, audio) {
         if (dist <= e.radius + b.radius + 4) {
           const dmg = b.supercharged ? 2 : 1;
           const speed = Math.hypot(b.vx, b.vy) || 1;
+          b.pierceHits = (b.pierceHits || 0) + 1;
           damageEnemy(world, e, dmg, b.supercharged, b.vx / speed, b.vy / speed, audio);
+          if (b.supercharged && b.pierceHits >= 2) {
+            const label = b.pierceHits >= 3 ? `SOLAR SKEWER x${b.pierceHits}!` : `PIERCE x${b.pierceHits}!`;
+            awardScore(world, SCORE_CFG.superKillBonus * b.pierceHits, e.x, e.y - 26, label, PALETTE.goldBright);
+            addOverdrive(world, 10);
+            spawnRing(world, e.x, e.y, 12, 74, PALETTE.goldBright, 0.28);
+          }
           if (b.pierce > 0) {
             b.pierce -= 1;
           } else {

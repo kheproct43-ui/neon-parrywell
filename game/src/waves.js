@@ -3,6 +3,13 @@
 import { ARENA, PALETTE, SCORE_CFG } from './constants.js';
 import { spawnBeam, spawnEnemy, spawnPopup, spawnProjectile, spawnRing } from './entities.js';
 
+export function getEclipsePhase(boss) {
+  const ratio = boss.hp / Math.max(1, boss.maxHp);
+  if (ratio <= 0.34) return { phase: 3, label: 'PHASE III: SUPERNOVA' };
+  if (ratio <= 0.67) return { phase: 2, label: 'PHASE II: CORONA' };
+  return { phase: 1, label: 'PHASE I: HELIX' };
+}
+
 export function startWave(world, rng, audio) {
   world.waveBannerTimer = 1.85;
   const w = world.wave;
@@ -53,7 +60,8 @@ export function updateEnemies(world, dt, rng) {
     const dy = player.y - enemy.y;
     const dist = Math.hypot(dx, dy) || 1;
     const toPlayer = Math.atan2(dy, dx);
-    enemy.spinAngle += effDt * (enemy.type === 'eclipse' ? 0.9 : 1.8) * enemy.orbitDir;
+    const spinMult = enemy.type === 'eclipse' ? 0.8 + getEclipsePhase(enemy).phase * 0.35 : 1.8;
+    enemy.spinAngle += effDt * spinMult * enemy.orbitDir;
 
     if (enemy.type === 'eclipse') {
       const targetX = ARENA.cx + Math.cos(world.time * 0.55) * 72;
@@ -167,8 +175,9 @@ function fireEnemyPattern(world, enemy, rng) {
       });
     }
   } else if (enemy.type === 'eclipse') {
+    const { phase } = getEclipsePhase(enemy);
     enemy.bossPhase = (enemy.bossPhase + 1) % 3;
-    const spokes = enemy.bossPhase === 0 ? 10 : 8;
+    const spokes = phase === 3 ? 14 : phase === 2 ? 12 : 10;
     const rot = enemy.spinAngle + rng.range(0, 0.2);
     for (let i = 0; i < spokes; i++) {
       const dir = rot + (Math.PI * 2 * i) / spokes;
@@ -176,20 +185,21 @@ function fireEnemyPattern(world, enemy, rng) {
       spawnProjectile(world, {
         x: enemy.x + Math.cos(dir) * (enemy.radius + 8),
         y: enemy.y + Math.sin(dir) * (enemy.radius + 8),
-        vx: Math.cos(dir) * (baseSpeed * (isGold ? 0.96 : 0.82)),
-        vy: Math.sin(dir) * (baseSpeed * (isGold ? 0.96 : 0.82)),
+        vx: Math.cos(dir) * (baseSpeed * (isGold ? 0.98 : 0.82)),
+        vy: Math.sin(dir) * (baseSpeed * (isGold ? 0.98 : 0.82)),
         radius: isGold ? 8.5 : 7,
         color: isGold ? PALETTE.gold : PALETTE.coral,
         sourceLabel: 'ECLIPSE RING VOLLEY',
       });
     }
-    if (enemy.bossPhase === 2) {
-      for (const offset of [-0.55, 0.55]) {
+    if (enemy.bossPhase === 2 || phase >= 2) {
+      const beamOffsets = phase === 3 ? [-0.62, 0, 0.62] : [-0.52, 0.52];
+      for (const offset of beamOffsets) {
         spawnBeam(world, {
           x: enemy.x,
           y: enemy.y,
           angle: a + offset,
-          warmup: 0.95,
+          warmup: phase === 3 ? 0.8 : 0.95,
           activeTimer: 0.26,
           width: 18,
           color: PALETTE.coral,

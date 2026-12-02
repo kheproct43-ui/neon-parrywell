@@ -32,7 +32,9 @@ export function setupShotScene(world, shotName) {
     world.maxChain = 7;
     world.chainTimer = 3.6;
     world.parries = 24;
-    world.overdriveCharge = 82;
+    world.perfectParries = 18;
+    world.grazes = 19;
+    world.overdriveCharge = 84;
     world.player.lives = 3;
     world.player.x = cx - 34;
     world.player.y = cy + 28;
@@ -93,10 +95,14 @@ export function setupShotScene(world, shotName) {
 
     spawnBurst(world, cx + 16, cy - 4, PALETTE.gold, 18, 220);
     spawnRing(world, cx + 16, cy - 4, 12, 62, PALETTE.gold, 0.24);
+    // Pierce starburst at the Orbiter ahead of the Superbolt
+    spawnBurst(world, e1.x - 10, e1.y + 8, PALETTE.goldBright, 16, 200);
+    spawnRing(world, e1.x, e1.y, 10, 52, PALETTE.goldBright, 0.26);
     spawnShard(world, cx - 125, cy + 44, 0, 0, 120);
     spawnShard(world, cx + 110, cy + 90, 0, 0, 120);
-    spawnPopup(world, cx + 32, cy - 64, 'PERFECT PARRY! +2240', PALETTE.gold, 1.2);
-    spawnPopup(world, cx - 78, cy + 4, 'GRAZE +455', PALETTE.cyan, 1.0);
+    spawnPopup(world, cx + 28, cy - 70, 'PERFECT PARRY! +2240', PALETTE.gold, 1.2);
+    spawnPopup(world, e1.x + 8, e1.y - 34, 'PIERCE x2! +1750', PALETTE.goldBright, 1.08);
+    spawnPopup(world, cx - 82, cy + 4, 'GRAZE +455', PALETTE.cyan, 1.0);
     return;
   }
 
@@ -109,6 +115,8 @@ export function setupShotScene(world, shotName) {
     world.maxChain = 9;
     world.chainTimer = 4.1;
     world.parries = 41;
+    world.perfectParries = 31;
+    world.grazes = 28;
     world.overdriveTimer = 2.4;
     world.player.lives = 2;
     world.player.x = cx - 156;
@@ -125,13 +133,33 @@ export function setupShotScene(world, shotName) {
     spawnEnemy(world, 'orbiter', -2.6, 25);
     spawnEnemy(world, 'lancer', 0.85, 25);
 
-    // Radial Eclipse ring volley
-    for (let i = 0; i < 10; i++) {
-      const a = (Math.PI * 2 * i) / 10 + 0.18;
+    // Deflected Gold Superbolt slamming directly into the Eclipse Core!
+    const critBolt = spawnProjectile(world, {
+      x: boss.x - 24,
+      y: boss.y + 14,
+      vx: 560,
+      vy: -320,
+      radius: 10.5,
+      color: PALETTE.goldBright,
+      friendly: true,
+      supercharged: true,
+    });
+    critBolt.trail = [
+      { x: world.player.x + 62, y: world.player.y - 34 },
+      { x: cx - 54, y: cy + 32 },
+      { x: cx - 22, y: cy + 12 },
+      { x: boss.x - 24, y: boss.y + 14 },
+    ];
+    spawnBurst(world, boss.x - 16, boss.y + 10, PALETTE.goldBright, 22, 260);
+    spawnRing(world, boss.x, boss.y, 18, 92, PALETTE.gold, 0.28);
+
+    // Radial Eclipse ring volley (12 spokes in Phase II: Corona)
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.PI * 2 * i) / 12 + 0.14;
       const isGold = i % 2 === 0;
       spawnProjectile(world, {
-        x: boss.x + Math.cos(a) * 116,
-        y: boss.y + Math.sin(a) * 116,
+        x: boss.x + Math.cos(a) * 124,
+        y: boss.y + Math.sin(a) * 124,
         vx: Math.cos(a) * 240,
         vy: Math.sin(a) * 240,
         radius: isGold ? 9 : 7.5,
@@ -148,8 +176,19 @@ export function setupShotScene(world, shotName) {
       color: PALETTE.coral,
       sourceLabel: 'ECLIPSE SOLAR BEAM',
     });
+    spawnBeam(world, {
+      x: boss.x,
+      y: boss.y,
+      angle: -0.62,
+      warmup: 0.38,
+      warmupMax: 0.95,
+      width: 18,
+      color: PALETTE.coral,
+      sourceLabel: 'ECLIPSE SOLAR BEAM',
+    });
     spawnRing(world, world.player.x, world.player.y, 20, 145, PALETTE.cyan, 0.4);
-    spawnPopup(world, world.player.x, world.player.y - 42, 'OVERDRIVE 360°', PALETTE.cyan, 1.3);
+    spawnPopup(world, world.player.x, world.player.y - 46, 'OVERDRIVE 360°', PALETTE.cyan, 1.3);
+    spawnPopup(world, boss.x + 12, boss.y - 78, 'SUPERBOLT CRIT! +3600', PALETTE.goldBright, 1.22);
     return;
   }
 
@@ -161,9 +200,11 @@ export function setupShotScene(world, shotName) {
     world.chain = 1;
     world.maxChain = 10;
     world.parries = 58;
+    world.perfectParries = 42;
+    world.grazes = 34;
     world.player.lives = 0;
-    world.player.x = cx - 235;
-    world.player.y = cy - 72;
+    world.player.x = cx - 255;
+    world.player.y = cy - 42;
     const killer = spawnEnemy(world, 'lancer', 2.45, 18);
     spawnBeam(world, {
       x: killer.x,
